@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+<script type="module">
+  import { obtenerDatos } from './js/api.js';
+  const { registros, errores } = await obtenerDatos();
+  console.log('Errores:', errores);
+  console.log('Total:', registros.length);
+  console.log(registros.find(r => r.categoria === 'farmacia'));
+</script>
+</body>
+</html>
