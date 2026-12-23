@@ -9,7 +9,7 @@ export const CATEGORIAS = {
 };
 
 // Clave gratuita: https://carto.com/basemaps/apikey/ (sin ella se usa OpenStreetMap)
-const CARTO_KEY = '';
+const CARTO_KEY = 'cb1_5un9_1_e7e0507499f957ba84f84eb1';
 
 function crearCapaBase() {
   const osm = '&copy; colaboradores de OpenStreetMap';
