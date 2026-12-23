@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Centros sanitarios y farmacias de Castilla y León</title>
   <meta name="description" content="Buscador de centros sanitarios y farmacias con datos abiertos de la Junta de Castilla y León.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%231b2e2b'/%3E%3Cpath d='M13 8h6v5h5v6h-5v5h-6v-5H8v-6h5z' fill='%23f7f5f0'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -24,6 +25,11 @@
       <label>Provincia <select id="provincia"></select></label>
       <label>Localidad <select id="localidad"></select></label>
       <label>Tipo de centro <select id="categoria"></select></label>
+      <div class="acciones-ubicacion">
+        <button id="btn-cerca" class="btn-cerca" type="button" aria-pressed="false">Cerca de mí</button>
+        <button id="btn-quitar-cerca" class="btn-secundario" type="button" hidden>Quitar cercanía</button>
+        <p id="estado-ubicacion" role="status" aria-live="polite"></p>
+      </div>
     </fieldset>
 
     <section id="resultados" aria-label="Resultados">
@@ -39,26 +45,41 @@
         <li class="consultorio">Consultorio</li>
         <li class="farmacia">Farmacia</li>
         <li class="otro">Otro centro</li>
+        <li id="leyenda-usuario" class="usuario" hidden>Tu ubicación</li>
       </ul>
       <div id="mapa"></div>
     </section>
   </main>
 
-  <footer>Datos abiertos de la Junta de Castilla y León</footer>
+  <footer>Datos abiertos de la <a href="https://analisis.datosabiertos.jcyl.es/" target="_blank" rel="noopener noreferrer">Junta de Castilla y León</a></footer>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous"></script>
   <script type="module">
     import { obtenerDatos } from './js/api.js';
-    import { iniciarMapa, pintarMarcadores, mostrarEnMapa } from './js/map.js';
+    import { iniciarMapa, pintarMarcadores, mostrarEnMapa, mostrarUbicacionUsuario } from './js/map.js';
     import { iniciarFiltros } from './js/filters.js';
 
+    const aviso = document.getElementById('aviso');
+    const resumen = document.getElementById('resumen');
+
     iniciarMapa('mapa');
-    const { registros, errores } = await obtenerDatos();
-    document.getElementById('aviso').textContent = errores.length
-      ? `No se han podido cargar algunos datos (${errores.join(' ')}). Recarga la página.`
-      : '';
-    iniciarFiltros(registros, { onCambio: pintarMarcadores, onSeleccion: mostrarEnMapa });
-    document.getElementById('filtros').disabled = false;
+    try {
+      const { registros, errores } = await obtenerDatos({
+        onProgreso: (mensaje) => { resumen.textContent = mensaje; },
+      });
+      aviso.textContent = errores.length
+        ? `No se han podido cargar algunos datos (${errores.join(' ')}). Recarga la página.`
+        : '';
+      iniciarFiltros(registros, {
+        onCambio: pintarMarcadores,
+        onSeleccion: mostrarEnMapa,
+        onUbicacion: mostrarUbicacionUsuario,
+      });
+      document.getElementById('filtros').disabled = false;
+    } catch {
+      resumen.textContent = '0 resultados';
+      aviso.textContent = 'No se han podido cargar los datos. Recarga la página.';
+    }
   </script>
 </body>
 </html>

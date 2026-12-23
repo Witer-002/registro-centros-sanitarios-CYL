@@ -4,8 +4,21 @@ const CATALOGO = 'https://analisis.datosabiertos.jcyl.es/api/explore/v2.1/catalo
 const URL_CENTROS = `${CATALOGO}/registro-de-centros-sanitarios-de-castilla-y-leon`;
 const URL_FARMACIAS = `${CATALOGO}/registro-de-establecimientos-farmaceuticos-de-castilla-y-leon`;
 
-const TAM_PAGINA = 100;       // máximo por petición en /records
-const LIMITE_RECORDS = 10000; // /records no permite pasar de offset + limit = 10000
+const URL_COORDS_FARMACIAS = './data/farmacias-coords.json';
+
+// Límites geográficos aproximados de Castilla y León para descartar coordenadas erróneas
+const LIMITES_CYL = { latMin: 39.9, latMax: 43.4, lonMin: -7.2, lonMax: -1.7 };
+
+function esCoordValida(lat, lon) {
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lon) &&
+    lat >= LIMITES_CYL.latMin &&
+    lat <= LIMITES_CYL.latMax &&
+    lon >= LIMITES_CYL.lonMin &&
+    lon <= LIMITES_CYL.lonMax
+  );
+}
 
 // Error propio para mostrar mensajes comprensibles en la interfaz
 export class ApiError extends Error {
@@ -37,33 +50,25 @@ async function pedirJSON(url, msTimeout = 10000) {
   }
 }
 
-// Descarga todos los registros de un conjunto de datos
-async function descargarTodo(urlDataset, onProgreso) {
-  const registros = [];
-  let total = 0;
+// Descarga todos los registros de un conjunto de datos mediante la exportación JSON completa
+async function descargarTodo(urlDataset) {
+  const datos = await pedirJSON(`${urlDataset}/exports/json`, 60000);
+  if (!Array.isArray(datos)) {
+    throw new ApiError('La respuesta no tiene el formato esperado.');
+  }
+  return datos;
+}
 
-  do {
-    const params = new URLSearchParams({ limit: TAM_PAGINA, offset: registros.length });
-    const datos = await pedirJSON(`${urlDataset}/records?${params}`);
-
-    if (!Array.isArray(datos.results)) {
-      throw new ApiError('La respuesta no tiene el formato esperado.');
-    }
-    total = datos.total_count;
-
-    // Si hay demasiados para paginar, se descarga la exportación completa
-    if (total > LIMITE_RECORDS) {
-      return pedirJSON(`${urlDataset}/exports/json`, 60000);
-    }
-
-    // Evita un bucle infinito si llega una página vacía antes de tiempo
-    if (datos.results.length === 0) break;
-
-    registros.push(...datos.results);
-    onProgreso?.(registros.length, total);
-  } while (registros.length < total);
-
-  return registros;
+// Carga opcional de coordenadas pre-geocodificadas para farmacias
+async function cargarCoordsFarmacias() {
+  try {
+    const respuesta = await fetch(URL_COORDS_FARMACIAS, { signal: AbortSignal.timeout(10000) });
+    if (!respuesta.ok) return {};
+    const datos = await respuesta.json();
+    return datos && typeof datos === 'object' && !Array.isArray(datos) ? datos : {};
+  } catch {
+    return {};
+  }
 }
 
 // Convierte los "sin dato" de la fuente (null, "", 0, "null") en null
@@ -90,14 +95,18 @@ function normalizarCentro(c) {
     direccion: limpiar(c.direccion),
     codigoPostal: limpiar(c.codigo_postal),
     localidad: limpiar(c.localidad),
+    municipio: limpiar(c.localidad),
     provincia: limpiar(c.provincia),
     telefono: limpiar(c.telefono),
-    finalidades: c.finalidad_asistencial?.split('#').map((f) => f.trim()) ?? [],
-    posicion: Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null,
+    finalidades: c.finalidad_asistencial?.split('#').map((f) => f.trim()).filter(Boolean) ?? [],
+    posicion: esCoordValida(lat, lon) ? { lat, lon } : null,
+    precision: esCoordValida(lat, lon) ? 'portal' : null,
   };
 }
 
-function normalizarFarmacia(f) {
+function normalizarFarmacia(f, coordsFarmacias) {
+  const coord = coordsFarmacias[f.num_reg];
+  const tieneCoord = coord && esCoordValida(coord.lat, coord.lon);
   return {
     id: f.num_reg,
     nombre: limpiar(f.nombre_comercial),
@@ -106,31 +115,49 @@ function normalizarFarmacia(f) {
     direccion: [f.calle, f.numero].map(limpiar).filter(Boolean).join(', ') || null,
     codigoPostal: limpiar(f.codigo_postal),
     localidad: limpiar(f.localidad),
+    municipio: limpiar(f.municipio),
     provincia: limpiar(f.provincia),
     telefono: limpiar(f.telefono),
     finalidades: [],
-    posicion: null, // la fuente no incluye coordenadas
+    posicion: tieneCoord ? { lat: coord.lat, lon: coord.lon } : null,
+    precision: tieneCoord ? (coord.precision ?? 'calle') : null,
   };
 }
 
-// Carga las dos fuentes a la vez. Si una falla, se devuelve la otra.
+// Carga las fuentes a la vez. Si una falla, se devuelve la otra.
 export async function obtenerDatos({ onProgreso } = {}) {
-  const fuentes = [
-    { nombre: 'centros', url: URL_CENTROS, normalizar: normalizarCentro },
-    { nombre: 'farmacias', url: URL_FARMACIAS, normalizar: normalizarFarmacia },
-  ];
+  onProgreso?.('Descargando centros y farmacias…');
+  const completados = [];
 
-  const resultados = await Promise.allSettled(
-    fuentes.map(async ({ nombre, url, normalizar }) => {
-      const datos = await descargarTodo(url, (n, t) => onProgreso?.(nombre, n, t));
-      return datos.map(normalizar);
+  const [resCentros, resFarmacias, resCoords] = await Promise.allSettled([
+    descargarTodo(URL_CENTROS).then((datos) => {
+      completados.push('centros');
+      onProgreso?.(`Cargados ${completados.join(' y ')}…`);
+      return datos;
     }),
-  );
+    descargarTodo(URL_FARMACIAS).then((datos) => {
+      completados.push('farmacias');
+      onProgreso?.(`Cargados ${completados.join(' y ')}…`);
+      return datos;
+    }),
+    cargarCoordsFarmacias(),
+  ]);
 
-  const registros = resultados.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
-  const errores = resultados.flatMap((r, i) =>
-    r.status === 'rejected' ? [`${fuentes[i].nombre}: ${r.reason.message}`] : [],
-  );
+  const coordsFarmacias = resCoords.status === 'fulfilled' ? resCoords.value : {};
+  const registros = [];
+  const errores = [];
+
+  if (resCentros.status === 'fulfilled') {
+    registros.push(...resCentros.value.map(normalizarCentro));
+  } else {
+    errores.push(`centros: ${resCentros.reason.message}`);
+  }
+
+  if (resFarmacias.status === 'fulfilled') {
+    registros.push(...resFarmacias.value.map((f) => normalizarFarmacia(f, coordsFarmacias)));
+  } else {
+    errores.push(`farmacias: ${resFarmacias.reason.message}`);
+  }
 
   return { registros, errores };
 }
