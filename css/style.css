@@ -45,7 +45,8 @@ main {
   grid-area: filtros;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: 1rem;
+  align-items: end;
+  gap: 0.75rem 1rem;
   margin: 0;
   padding: 1rem;
   background: var(--superficie);
@@ -53,10 +54,11 @@ main {
   border-radius: var(--radio);
 }
 
-label { display: grid; gap: 0.35rem; font-size: 0.85rem; font-weight: 600; color: var(--texto-suave); }
+label { display: grid; gap: 0.35rem; min-width: 0; font-size: 0.85rem; font-weight: 600; color: var(--texto-suave); }
 
 input, select {
   width: 100%;
+  min-width: 0;
   min-height: 2.75rem;
   padding: 0 0.7rem;
   font: inherit;
@@ -73,8 +75,7 @@ input, select {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem 0.75rem;
-  padding-top: 0.25rem;
+  gap: 0.6rem;
 }
 
 .btn-cerca,
@@ -84,6 +85,7 @@ input, select {
   font: inherit;
   font-size: 0.9rem;
   font-weight: 600;
+  white-space: nowrap;
   border-radius: 6px;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
@@ -112,6 +114,7 @@ input, select {
 .btn-secundario:disabled { opacity: 0.6; cursor: not-allowed; }
 
 #estado-ubicacion {
+  grid-column: 1 / -1;
   margin: 0;
   font-size: 0.85rem;
   color: var(--texto-suave);
@@ -230,4 +233,18 @@ footer a { color: inherit; text-underline-offset: 2px; }
   #resultados, .zona-mapa { height: 72vh; }
   #resultados { overflow-y: auto; padding: 4px; } /* hueco para el foco */
   #mapa { flex: 1; height: auto; min-height: 0; }
+}
+
+/* Escritorio ancho: 4 filtros + botón "Cerca de mí" en la misma fila */
+@media (min-width: 1180px) {
+  #filtros {
+    grid-template-columns: minmax(16.5rem, 1.55fr) repeat(3, minmax(9rem, 1fr)) auto;
+    align-items: end;
+    gap: 0.6rem 0.85rem;
+  }
+
+  .acciones-ubicacion {
+    grid-column: auto;
+    flex-wrap: nowrap;
+  }
 }
