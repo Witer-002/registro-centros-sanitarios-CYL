@@ -1,19 +1,50 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Centros sanitarios y farmacias de Castilla y León</title>
+  <meta name="description" content="Buscador de centros sanitarios y farmacias con datos abiertos de la Junta de Castilla y León.">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <label>Provincia <select id="provincia"></select></label>
-  <label>Localidad <select id="localidad"></select></label>
-  <label>Tipo <select id="categoria"></select></label>
-  <label>Buscar <input id="texto" type="search"></label>
-  <p id="resumen" role="status">Cargando…</p>
-  <div id="mapa" style="height: 60vh"></div>
-  <ul id="lista"></ul>
+  <a class="saltar" href="#resultados">Saltar a los resultados</a>
+
+  <header>
+    <h1>Centros sanitarios y farmacias de Castilla y León</h1>
+  </header>
+
+  <main>
+    <fieldset id="filtros" disabled>
+      <legend class="oculto">Filtrar resultados</legend>
+      <label>Buscar <input id="texto" type="search" placeholder="Nombre, calle o especialidad"></label>
+      <label>Provincia <select id="provincia"></select></label>
+      <label>Localidad <select id="localidad"></select></label>
+      <label>Tipo de centro <select id="categoria"></select></label>
+    </fieldset>
+
+    <section id="resultados" aria-label="Resultados">
+      <p id="aviso" role="alert"></p>
+      <p id="resumen" role="status">Cargando datos…</p>
+      <ul id="lista"></ul>
+    </section>
+
+    <section class="zona-mapa" aria-label="Mapa">
+      <ul class="leyenda">
+        <li class="hospital">Hospital</li>
+        <li class="centro-salud">Centro de salud</li>
+        <li class="consultorio">Consultorio</li>
+        <li class="farmacia">Farmacia</li>
+        <li class="otro">Otro centro</li>
+      </ul>
+      <div id="mapa"></div>
+    </section>
+  </main>
+
+  <footer>Datos abiertos de la Junta de Castilla y León</footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script type="module">
@@ -23,8 +54,11 @@
 
     iniciarMapa('mapa');
     const { registros, errores } = await obtenerDatos();
-    if (errores.length) console.warn(errores);
+    document.getElementById('aviso').textContent = errores.length
+      ? `No se han podido cargar algunos datos (${errores.join(' ')}). Recarga la página.`
+      : '';
     iniciarFiltros(registros, { onCambio: pintarMarcadores, onSeleccion: mostrarEnMapa });
+    document.getElementById('filtros').disabled = false;
   </script>
 </body>
 </html>

@@ -38,6 +38,7 @@ function crearElementoLista(r, onSeleccion) {
   const li = document.createElement('li');
   const nombre = r.nombre ?? 'Sin nombre';
   let titulo;
+  li.style.setProperty('--color', CATEGORIAS[r.categoria].color);
 
   if (r.posicion) {
     // Un <button> se puede usar con teclado y lector de pantalla

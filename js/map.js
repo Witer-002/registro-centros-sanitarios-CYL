@@ -1,12 +1,31 @@
 // js/map.js — Mapa con Leaflet (L es la variable global que crea la librería)
 
 export const CATEGORIAS = {
-  hospital:     { etiqueta: 'Hospital',        color: '#c62828', radio: 9 },
-  centro_salud: { etiqueta: 'Centro de salud', color: '#1565c0', radio: 7 },
-  consultorio:  { etiqueta: 'Consultorio',     color: '#6a1b9a', radio: 5 },
-  farmacia:     { etiqueta: 'Farmacia',        color: '#2e7d32', radio: 6 },
-  otro:         { etiqueta: 'Otro centro',     color: '#616161', radio: 5 },
+  hospital:     { etiqueta: 'Hospital',        color: '#a8383b', radio: 9 },
+  centro_salud: { etiqueta: 'Centro de salud', color: '#245b7a', radio: 7 },
+  consultorio:  { etiqueta: 'Consultorio',     color: '#6b527e', radio: 5 },
+  farmacia:     { etiqueta: 'Farmacia',        color: '#2f6f4e', radio: 6 },
+  otro:         { etiqueta: 'Otro centro',     color: '#6e7370', radio: 5 },
 };
+
+// Clave gratuita: https://carto.com/basemaps/apikey/ (sin ella se usa OpenStreetMap)
+const CARTO_KEY = '';
+
+function crearCapaBase() {
+  const osm = '&copy; colaboradores de OpenStreetMap';
+  const datos = 'Datos: Junta de Castilla y León';
+
+  if (!CARTO_KEY) {
+    return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: `${osm} | ${datos}`,
+    });
+  }
+  return L.tileLayer(
+    `https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=${CARTO_KEY}`,
+    { maxZoom: 20, attribution: `${osm} &copy; CARTO | ${datos}` },
+  );
+}
 
 let mapa;
 let capa; // grupo con los marcadores, para borrarlos de una vez
@@ -15,10 +34,7 @@ export function iniciarMapa(idElemento) {
   // preferCanvas dibuja los círculos en un canvas: mucho más rápido con miles
   mapa = L.map(idElemento, { preferCanvas: true }).setView([41.75, -4.7], 8);
 
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; colaboradores de OpenStreetMap | Datos: Junta de Castilla y León',
-  }).addTo(mapa);
+  crearCapaBase().addTo(mapa);
 
   capa = L.layerGroup().addTo(mapa);
 }
@@ -55,9 +71,10 @@ export function pintarMarcadores(registros) {
 
     L.circleMarker([r.posicion.lat, r.posicion.lon], {
       radius: radio,
-      color,
-      fillOpacity: 0.7,
-      weight: 1,
+      color: '#fff', // borde blanco para destacar sobre el mapa
+      fillColor: color,
+      fillOpacity: 0.95,
+      weight: 1.5,
     })
       .bindPopup(() => crearPopup(r)) // el popup solo se crea al abrirlo
       .addTo(capa);
