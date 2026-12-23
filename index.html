@@ -4,14 +4,27 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Document</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 </head>
 <body>
-<script type="module">
-  import { obtenerDatos } from './js/api.js';
-  const { registros, errores } = await obtenerDatos();
-  console.log('Errores:', errores);
-  console.log('Total:', registros.length);
-  console.log(registros.find(r => r.categoria === 'farmacia'));
-</script>
+  <label>Provincia <select id="provincia"></select></label>
+  <label>Localidad <select id="localidad"></select></label>
+  <label>Tipo <select id="categoria"></select></label>
+  <label>Buscar <input id="texto" type="search"></label>
+  <p id="resumen" role="status">Cargando…</p>
+  <div id="mapa" style="height: 60vh"></div>
+  <ul id="lista"></ul>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script type="module">
+    import { obtenerDatos } from './js/api.js';
+    import { iniciarMapa, pintarMarcadores, mostrarEnMapa } from './js/map.js';
+    import { iniciarFiltros } from './js/filters.js';
+
+    iniciarMapa('mapa');
+    const { registros, errores } = await obtenerDatos();
+    if (errores.length) console.warn(errores);
+    iniciarFiltros(registros, { onCambio: pintarMarcadores, onSeleccion: mostrarEnMapa });
+  </script>
 </body>
 </html>

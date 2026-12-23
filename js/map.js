@@ -63,3 +63,9 @@ export function pintarMarcadores(registros) {
       .addTo(capa);
   }
 }
+
+// Centra el mapa en un registro y abre su ficha
+export function mostrarEnMapa(r) {
+  mapa.setView([r.posicion.lat, r.posicion.lon], 15);
+  L.popup().setLatLng([r.posicion.lat, r.posicion.lon]).setContent(crearPopup(r)).openOn(mapa);
+}
