@@ -2,9 +2,6 @@
 
 Buscador web interactivo para localizar hospitales, centros de salud, consultorios, otros centros sanitarios y farmacias de Castilla y León usando datos abiertos oficiales.
 
-<!-- Sustituye esta ruta cuando añadas tu captura en docs/captura.png -->
-![Vista previa del buscador de centros sanitarios y farmacias de Castilla y León](docs/captura.png)
-
 ## Funcionalidades principales
 
 - **Mapa interactivo** con Leaflet (renderizado en Canvas para manejar miles de puntos con fluidez) y mapa base **CARTO Positron** con alternativa automática a OpenStreetMap.
